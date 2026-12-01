@@ -1,0 +1,54 @@
+[hidden] { display: none !important; }
+.panel { @apply p-[13px]; }
+h3 { @apply flex items-center gap-[8px]; margin: 0 0 10px; }
+h3:before, h3:after { content: ''; flex: 1; height: 1px; background: #ffffff25; }
+h4 { @apply text-center; margin: 8px 0; }
+ol { @apply m-[0] p-[0]; list-style: none; }
+li { @apply flex items-center gap-[8px]; padding: 5px 7px; }
+li + li { border-top: 1px solid #ffffff22; }
+.event { @apply min-w-[0] flex-1; overflow-wrap: anywhere; }
+small { @apply block; }
+time, small { @apply text-[#b6c5d3] text-[13px]; }
+time { padding-right: 8px; border-right: 1px solid #ffffff2a; }
+time, strong { @apply whitespace-nowrap; }
+.income strong, .in { @apply text-[#bde3cb]; }
+.expense strong, .out { @apply text-[#f1bfbb]; }
+footer, .picker-nav { @apply flex justify-between; }
+footer { @apply mt-[8px]; }
+button, .amount { @apply rounded-[10px]; border: 1px solid #ffffff30; }
+button {
+  @apply min-h-[44px] text-[#e8eff4];
+  padding: 0 8px;
+  background: #ffffff0d;
+  font: inherit;
+}
+button:active { opacity: .8; }
+nav { @apply mb-[12px] flex; border-bottom: 1px solid #ffffff24; }
+nav button {
+  @apply flex-1 rounded-none p-[0] text-[12px];
+  border: 0;
+  background: none;
+}
+nav button + button { border-left: 1px solid #ffffff24; }
+nav button[aria-pressed=true] { background: linear-gradient(#b7d5ca26, transparent); }
+nav button:last-child { @apply w-[32px] flex-none text-[20px]; }
+.balance { @apply block text-center text-[30px]; margin: 12px 0; }
+#balance:before, .amount:before { @apply block text-[#b6c5d3]; font: 13px system-ui; }
+#balance:before { content: 'На обычных счетах'; }
+.amount {
+  @apply m-[0] bg-[#bde3cb22] p-[8px];
+}
+.amount:before { content: 'Сумма'; }
+.event summary { font-weight: 700; }
+.entry { @apply grid gap-[8px]; }
+.entry-tools, .keypad { @apply grid gap-[5px]; }
+.entry-tools { @apply grid-cols-2; }
+.entry-tools button:last-child:nth-child(odd) { grid-column: span 2; }
+.keypad { @apply grid-cols-3 text-center text-[19px]; }
+.choice svg { @apply mr-[5px] w-[16px]; }
+.entry-tools [aria-pressed=true] { border-color: currentColor; }
+@media (max-width:245px) { li, nav { @apply flex-wrap; } }
+@media (prefers-reduced-motion:no-preference) {
+  li, .entry>* { animation: appear .22s; }
+  @keyframes appear { from { opacity: 0; } }
+}

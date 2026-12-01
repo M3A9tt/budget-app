@@ -6,7 +6,7 @@ import {categoryCatalog} from '../src/categories.js';
 import {iconShape} from '../src/mini-icon-shapes.js';
 import {paymentDate} from '../src/payment-copy.js';
 import {attentionItems} from '../src/attention.js';
-import {widgetGlass,widgetPrimary} from './widget-glass.js';
+import {widgetShared,widgetInteractive,widgetNotification,widgetActions} from './widget-styles.js';
 import {notificationBrand,widgetBrand} from './widget-brand.js';
 import {brandText} from '../src/release-notes.js';
 import {roundMoney} from '../src/ledger.js';
@@ -14,51 +14,7 @@ import {paymentCallback,paymentFromEvent} from '../src/due-payments.js';
 
 const icon=name=>'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+iconShape(name)+'</svg>';
 
-const cardHtml=(interactive=false)=>`<style>
-${widgetGlass}
-body{margin:0;color:#e8eff4;font:15px system-ui}
-section{padding:14px 15px}
-h3,p{margin:0}
-header{display:flex;align-items:center;gap:9px}
-.brand{display:block;width:110px;margin-left:auto;flex:none}
-@media(max-width:280px){header{flex-wrap:wrap}.brand{margin-left:0}}
-.mark{width:34px;height:34px;display:grid;place-items:center;flex:none;border:1px solid #d6e0f332;border-radius:10px;color:#c6bbef;background:#c6bbef14}
-h3{font-size:18px;line-height:1.2}
-time{display:block;color:#b6c5d3;font-size:13px;margin-top:3px}
-.total{margin:12px 0 8px;padding:11px 12px;border:1px solid #bde3cb29;border-radius:11px;background:linear-gradient(110deg,#a6d8c21c,transparent)}
-.expense .total,.calendar .total{background:linear-gradient(110deg,#df99951c,transparent)}
-.lunch .total,.bell .total{background:linear-gradient(110deg,#c6bbef21,transparent)}
-.total span,#count{font-size:13px;color:#b8c9d6}
-.total strong{display:block;font-size:clamp(26px,8vw,36px);color:#c5e4d4;font-variant-numeric:tabular-nums}
-.expense .total strong,.row.expense b,.row.short b{color:#edbdb7}
-.lunch .total strong,.bell .total strong{color:#d7ccf7}
-.row.income b{color:#bde3cb}
-.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid #ffffff24}
-.row span{overflow-wrap:anywhere}.row b{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
-#count{display:block;margin-top:6px}
-#foot{color:#c6d1dd;font-size:13px;line-height:1.45;margin-top:8px}
-#foot:empty,#count:empty{display:none}
-@media(max-width:240px){.row{flex-wrap:wrap}}
-${interactive?`button{font:inherit;color:#c5e4d4;background:none;border:0;text-align:left;padding:6px 0;cursor:pointer}
-#controls:not(:empty){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}
-#controls button{min-height:44px;border:1px solid #ffffff29;border-radius:10px;padding:8px;background:linear-gradient(145deg,#ffffff0e,#ffffff04);text-align:center;transition:background-color .22s,border-color .22s,transform .18s}
-#controls button:hover{background-color:#ffffff10;border-color:#ffffff55}
-#controls button:active{transform:scale(.97)}
-#controls button:only-child,#controls .primary,#controls .quiet{grid-column:1/-1}
-#controls .primary{${widgetPrimary};border-color:#d7ede299;border-radius:13px;min-height:48px;box-shadow:inset 0 1px #f0fff550,0 4px 12px #071c181f;font-weight:650}
-#controls :focus-visible{outline:2px solid #c4decf;outline-offset:2px}
-#controls .quiet{justify-self:center;border-color:transparent;background:none;color:#b6c5d3;font-size:13px}
-#status:not(:empty){display:block;margin-top:10px;color:#c6d1dd}
-#controls form{grid-column:1/-1;display:flex;gap:8px}
-#controls input{min-width:0;flex:1;padding:8px;color:inherit;background:#152431;border:1px solid #ffffff34;border-radius:9px;font:inherit}
-@media(prefers-reduced-motion:reduce){#controls button,.row.action{transition:none}#controls button:active{transform:none}}
-.row.action{position:relative;padding:5px 6px;border-radius:5px;transition:background-color .2s}
-.row.action:focus-within,.row.action:hover{background-color:#ffffff0b}
-.row.action button{min-height:44px;color:inherit;font-weight:600}
-.row.action button::after{content:'';position:absolute;inset:0}
-.row.action b::after{content:'›';margin-left:8px;color:#b6c5d3}
-.row time{margin-top:2px}`:''}
-</style><section hidden id="card" class="widget-glass"><header><span class="mark" id="mark"></span><div><h3 id="heading"></h3><time id="date"></time></div><img class="brand" src="${interactive?widgetBrand:notificationBrand}" alt="Бюрджет"></header>
+const cardHtml=(interactive=false)=>`<style>${widgetNotification}${widgetShared}${interactive?widgetActions+widgetInteractive:''}</style><section hidden id="card" class="widget-glass"><header><span class="mark" id="mark"></span><div><h3 id="heading"></h3><time id="date"></time></div><img class="brand" src="${interactive?widgetBrand:notificationBrand}" alt="Бюрджет"></header>
 <div class="total"><span id="label"></span><strong id="sum"></strong></div><div id="rows"></div><small id="count"></small><p id="foot"></p>${interactive?'<div id="controls"></div><small id="status" aria-live="polite"></small>':''}</section>
 <script>
 const w=window.TelegramWidget;

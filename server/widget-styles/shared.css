@@ -1,0 +1,6 @@
+body { @apply m-[0] text-[#e8eff4]; font: 15px system-ui; }
+.widget-glass {
+  @apply rounded-[17px];
+  border: 1px solid #c6dce340;
+  background: linear-gradient(140deg, #293b49, #1d2b39);
+}

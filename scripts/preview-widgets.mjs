@@ -56,7 +56,7 @@ const server=await createServer({
  server:{host:'127.0.0.1',port,strictPort:true},
  plugins:[{name:'widget-preview',configureServer(vite){
   vite.watcher.on('change',file=>{
-   if(/[\\/]server[\\/](?:calendar-widget|notification-widget|notifications|widget-(?:glass|brand))\.js$/.test(file)){
+   if(/[\\/]server[\\/](?:calendar-widget|notification-widget|notifications|widget-(?:styles|brand))\.js$/.test(file)){
     vite.ws.send({type:'full-reload',path:'*'});
    }
   });
