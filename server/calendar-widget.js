@@ -15,7 +15,7 @@ import {accountBackground,appearanceColors} from '../src/appearance.js';
 import {iconShape} from '../src/mini-icon-shapes.js';
 import {isIcon} from '../src/icon-catalog.js';
 import {hasAccess} from './users.js';
-import {widgetGlass,widgetPrimary} from './widget-glass.js';
+import {widgetShared,widgetInteractive,widgetEntryCss} from './widget-styles.js';
 import {expenseCategoryLabel} from '../src/expense-allocations.js';
 import {widgetBrand} from './widget-brand.js';
 import {accountWidgetData} from './accounts-widget-data.js';
@@ -30,54 +30,7 @@ export async function sendDatedEntryWidget(env,userId,state,day,telegram,lunch){
   allow_queries:true,protect_content:true});
 }
 
-const widgetHtml=(expenseEntry=false)=>String.raw`<style>
-${widgetGlass}
-body{margin:0;color:#e8eff4;font:15px system-ui}
-[hidden]{display:none!important}
-.panel{padding:13px}
-h3{display:flex;align-items:center;gap:8px;margin:0 0 10px}
-h3:before,h3:after{content:'';flex:1;height:1px;background:#ffffff25}
-h4{text-align:center;margin:8px 0}
-ol{margin:0;padding:0;list-style:none}
-li{display:flex;align-items:center;gap:8px;padding:5px 7px}
-li+li{border-top:1px solid #ffffff22}
-.event{flex:1;min-width:0;overflow-wrap:anywhere}
-small{display:block}
-time,small{color:#b6c5d3;font-size:13px}
-time{padding-right:8px;border-right:1px solid #ffffff2a}
-time,strong{white-space:nowrap}
-.income strong{color:#bde3cb}.expense strong{color:#f1bfbb}
-footer,.picker-nav{display:flex;justify-content:space-between}
-footer{margin-top:8px}
-button,.amount{border:1px solid #ffffff24;border-radius:10px}
-button{min-height:44px;padding:0 8px;background:#ffffff09;color:#d6e4e8;font:inherit}
-button:active{opacity:.8}
-nav{display:flex;margin-bottom:12px;border-bottom:1px solid #ffffff24}
-nav button{flex:1;padding:0;border:0;border-radius:0;background:none;font-size:12px}
-nav button+button{border-left:1px solid #ffffff24}
-nav button[aria-pressed=true]{background:linear-gradient(#b7d5ca26,transparent)}
-nav button:last-child{flex:none;width:32px;font-size:20px}
-.balance{display:block;text-align:center;font-size:30px;margin:12px 0}
-#balance:before,.amount:before{display:block;font:13px system-ui;color:#b6c5d3}
-#balance:before{content:'На обычных счетах'}
-.amount{margin:0;padding:8px;background:#bde3cb14}
-.amount:before{content:'Сумма'}
-.event summary{font-weight:bold}
-.entry{display:grid;gap:8px}
-.entry-tools,.keypad{display:grid;gap:5px}
-.entry-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
-.entry-tools button:last-child:nth-child(odd){grid-column:span 2}
-.keypad{grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;font-size:19px}
-.review:enabled{${widgetPrimary}}
-.choice svg{width:16px;margin-right:5px}
-.out{color:#f1bfbb}.in{color:#bde3cb}
-.entry-tools [aria-pressed=true]{background:#ffffff19}
-@media(max-width:245px){li,nav{flex-wrap:wrap}}
-@media(prefers-reduced-motion:no-preference){
-li,.entry>*{animation:appear .22s}
-@keyframes appear{from{opacity:0}}
-}
-</style>
+const widgetHtml=(expenseEntry=false)=>String.raw`<style>${widgetEntryCss}${widgetShared}${widgetInteractive}</style>
 <section class="panel widget-glass"><h3><img width="96" height="28" alt="Бюрджет"></h3>
 <nav id="nav" hidden>
 <button type="button" data-page="home">Главная</button><button type="button" data-page="calendar">Календарь</button><button type="button" data-page="history">Операции</button><button type="button" data-page="add" aria-label="Записать">＋</button>
@@ -105,8 +58,7 @@ function render(){
  status.textContent=view.page==='home'?view.hint:view.rows.length?'':view.empty;
  for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.page===view.page));
  ${expenseEntry?'':`for(const [date,label,amount,category,direction,detail,icon,color] of view.rows){
-  const row=document.createElement('li');
-  row.className=direction||'expense';
+  const row=node(payments,'li','',direction||'expense');
   node(row,'time',date);
   const event=node(row,'span','','event');
   const content=detail?node(event,'details'):event;
@@ -116,7 +68,6 @@ function render(){
   if(detail)node(content,'small',detail);
   if(category&&category!==label)node(event,'small',category);
   node(row,'strong',amount);
-  payments.appendChild(row);
  }`}
 }
 function request(page,force=false){
@@ -148,9 +99,7 @@ function control(parent,label,action,icon='',colors=[],background=''){
   button.className='choice';
   button.innerHTML=svg(icon,colors[0]);
   node(button,'span',label);
-  if(colors.length){
-   button.style.borderColor=colors[0]+'66';
-  }
+  if(colors.length)button.style.borderColor=colors[0]+'66';
  }
  if(background)button.style.background='linear-gradient(#17242da6,#17242da6),'+background;
  button.addEventListener('click',action);

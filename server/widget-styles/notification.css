@@ -1,0 +1,50 @@
+section { padding: 14px 15px; }
+h3, p { @apply m-[0]; }
+header { @apply flex items-center gap-[9px]; }
+.brand { @apply ml-auto block w-[110px] flex-none; }
+@media (max-width:280px) {
+  header { @apply flex-wrap; }
+  .brand { @apply ml-[0]; }
+}
+.mark {
+  @apply grid size-[34px] flex-none place-items-center rounded-[10px] text-[#c6bbef];
+  border: 1px solid #d6e0f332;
+  background: #c6bbef14;
+}
+h3 { @apply text-[18px]; line-height: 1.2; }
+time { @apply mt-[3px] block text-[13px] text-[#b6c5d3]; }
+.total {
+  @apply rounded-[11px];
+  margin: 12px 0 8px;
+  padding: 11px 12px;
+  border: 1px solid #bde3cb3d;
+  background: linear-gradient(110deg, #a6d8c229, transparent);
+}
+.expense .total, .calendar .total {
+  border-color: #df999541;
+  background: linear-gradient(110deg, #df999526, transparent);
+}
+.lunch .total, .bell .total {
+  border-color: #c6bbef41;
+  background: linear-gradient(110deg, #c6bbef29, transparent);
+}
+.total span, #count { @apply text-[13px] text-[#b8c9d6]; }
+.total strong {
+  @apply block text-[#c5e4d4];
+  font-size: clamp(26px,8vw,36px);
+  font-variant-numeric: tabular-nums;
+}
+.expense .total strong, .row.expense b, .row.short b { @apply text-[#edbdb7]; }
+.lunch .total strong, .bell .total strong { @apply text-[#d7ccf7]; }
+.row.income b { @apply text-[#bde3cb]; }
+.row {
+  @apply flex items-center justify-between gap-[8px];
+  padding: 9px 0;
+  border-top: 1px solid #ffffff24;
+}
+.row span { overflow-wrap: anywhere; }
+.row b { @apply flex-none whitespace-nowrap; font-variant-numeric: tabular-nums; }
+#count { @apply mt-[6px] block; }
+#foot { @apply mt-[8px] text-[13px] text-[#c6d1dd]; line-height: 1.45; }
+#foot:empty, #count:empty { display: none; }
+@media (max-width:240px) { .row { @apply flex-wrap; } }
