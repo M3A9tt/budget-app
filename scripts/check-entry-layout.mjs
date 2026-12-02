@@ -1,14 +1,18 @@
 import {createServer} from 'vite';
 import {chromium} from 'playwright-core';
-import {mkdir,writeFile,mkdtemp,symlink,rm} from 'node:fs/promises';
+import {mkdir,writeFile,mkdtemp,symlink,unlink} from 'node:fs/promises';
 import path from 'node:path';import {tmpdir} from 'node:os';import {execFileSync} from 'node:child_process';import assert from 'node:assert/strict';
 import {EMPTY,todayMoscow,dashboard} from '../src/mini-model.js';import {moveDate} from '../src/finance-events.js';
 const baseline='392f0bb2fdea65e9ff24387384bd55a7e802e099',root=process.cwd(),out=process.env.LAYOUT_SCREENSHOT_DIR||'/tmp/burget-entry-layout',temp=await mkdtemp(path.join(tmpdir(),'burget-entry-layout-before-'));
-await mkdir(out,{recursive:true});execFileSync('git',['fetch','origin',baseline,'--depth=1'],{stdio:'ignore'});execFileSync('git',['worktree','add','--detach',temp,baseline],{stdio:'ignore'});await symlink(path.join(root,'node_modules'),path.join(temp,'node_modules'),'dir');
+await mkdir(out,{recursive:true});
+try{execFileSync('git',['cat-file','-e',baseline],{stdio:'ignore'});}catch{execFileSync('git',['fetch','origin',baseline,'--depth=1'],{stdio:'ignore'});}
+execFileSync('git',['worktree','add','--detach',temp,baseline],{stdio:'ignore'});
+const baselineModules=path.join(temp,'node_modules');
+await symlink(path.join(root,'node_modules'),baselineModules,'junction');
 const today=todayMoscow(),seed={...structuredClone(EMPTY),accounts:[{id:'a',name:'Основная карта',balance:10000,currency:'RUB'},{id:'b',name:'Наличные',balance:2000,currency:'RUB'}],customCats:[...Array.from({length:24},(_,i)=>({id:'extra-'+i,name:'Категория '+String(i+1).padStart(2,'0'),icon:'other',color:'#b8dec4'})),{id:'cats',name:'Коты и домашние животные',emoji:'🐾',icon:'other',color:'#c2ace1'}],settings:{...EMPTY.settings,interfaceVersion:2,interfaceGuideSeen:true,notificationMode:'manual',telemetryEnabled:false,nextIncomeDate:moveDate(today,12),modules:{plans:true,lunch:true}}};
 await writeFile(path.join(out,'fixture.json'),JSON.stringify({baseline,today,fictional:true,viewport:{width:470,height:930},data:seed},null,2));let browser;const evidence=[];
 const widths=[320,390,420,421,470,600,767,768,1024,1280],types=['Расход','Доход','Перевод','Обед'];
-try{browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});for(const [label,appRoot] of [['before',temp],['after',root]]){
+try{browser=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE_PATH||undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});for(const [label,appRoot] of [['before',temp],['after',root]]){
  const server=await createServer({root:appRoot,server:{host:'127.0.0.1',port:0},logLevel:'error'});await server.listen();let data=structuredClone(seed),revision=1,writes=0;const errors=[],geometry=[],steps=[];let fontLoaded=false;
  const context=await browser.newContext({viewport:{width:470,height:930},locale:'ru-RU',hasTouch:true,isMobile:true,deviceScaleFactor:1.5,reducedMotion:'reduce'}),page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.url().includes('/fonts/commissioner-variable.ttf')&&r.status()===200)fontLoaded=true;});
  const nav=name=>page.locator('.mini-nav').getByRole('button',{name,exact:true}),pickType=name=>page.getByRole('group',{name:'Тип операции',exact:true}).getByRole('button',{name,exact:true});
@@ -45,5 +49,5 @@ try{browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable
  }
  assert.deepEqual(errors,[]);evidence.push({label,fontLoaded,reducedMotion:await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),geometry,steps,pageErrors:errors});
  }catch(error){await shot('failure').catch(()=>{});console.log((await page.locator('main').innerText()).slice(0,2500));throw error;}finally{await context.close();await server.close();}
-}}finally{await browser?.close();execFileSync('git',['worktree','remove','--force',temp],{stdio:'ignore'});await rm(temp,{recursive:true,force:true});}
+}}finally{await browser?.close();await unlink(baselineModules);execFileSync('git',['worktree','remove','--force',temp],{stdio:'ignore'});}
 await writeFile(path.join(out,'evidence.json'),JSON.stringify(evidence,null,2));console.log('Entry layout passed: original wrap reproduced, four types at 320–1280px, picker/focus/search, font, financial chain, desktop hover and reduced motion');

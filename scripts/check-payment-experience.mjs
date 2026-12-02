@@ -36,7 +36,9 @@ try{
     if(r.request().method()==='PUT'){const body=r.request().postDataJSON();assert.equal(body.expectedRevision,revision);data=body.data;revision++;writes++;}
     await r.fulfill({json:{data,revision,userId:'fictional-payment-ui',isOwner:false}});
    });
-   await page.goto(origin+'/?payments=1');await page.locator('.payments-upcoming').waitFor();await page.getByText('ЖКХ',{exact:true}).waitFor();
+   await page.goto(origin+'/?payments=1');await page.locator('.payments-upcoming').waitFor();
+   if(label==='before')await page.getByText('ЖКХ',{exact:true}).waitFor();
+   else await page.locator('[data-payment-event="plan:housing:once"] .upcoming-payment').waitFor();
    await shot('list-390',false);await shot('list-full-390');
    if(label==='after'){
     const ids={'ЖКХ':'housing','Старый платёж':'stale','Интернет':'internet','Проездной':'travel','Уточняемый платёж':'unknown'};
@@ -57,15 +59,17 @@ try{
     steps.push({action:'skip-obsolete',balance:data.accounts[0].balance,transactions:data.transactions.length});
     await query.fill('Интернет');await row('Интернет').locator('.upcoming-payment').click();await row('Интернет').getByRole('button',{name:'Перенести дату',exact:true}).click();
     await row('Интернет').getByLabel('Новая дата',{exact:true}).fill(offset(2));await row('Интернет').locator('form').getByRole('button',{name:'Перенести',exact:true}).click();
-    await page.waitForFunction(date=>document.querySelector('[data-payment-event="plan:internet:once"]')?.textContent.includes(date),new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(offset(2)+'T12:00Z')));
+    await row('Интернет').locator('time[datetime="'+offset(2)+'"]').waitFor();
     assert.deepEqual(data.accounts,balances);assert.equal(data.recurring.find(r=>r.id==='internet').dateOverrides.once,offset(2));
-    await page.getByRole('button',{name:'Календарь',exact:true}).click();await page.getByRole('button',{name:new RegExp('^'+offset(2)+' ·')}).click();await page.locator('.money-event').filter({hasText:'Интернет'}).waitFor();await shot('moved-calendar-390');
-    await page.getByRole('button',{name:'К списку',exact:true}).click();await page.getByRole('searchbox',{name:'Найти платёж',exact:true}).fill('Проездной');await row('Проездной').locator('.upcoming-payment').click();
+    const calendarViews=page.getByRole('group',{name:'Вид календаря',exact:true});
+    await calendarViews.getByRole('button',{name:'Месяц',exact:true}).click();await page.getByLabel('Перейти к дате',{exact:true}).fill(offset(2));await page.locator('.money-event').filter({hasText:'Интернет'}).waitFor();await shot('moved-calendar-390');
+    await calendarViews.getByRole('button',{name:'Список',exact:true}).click();await page.getByRole('searchbox',{name:'Найти платёж',exact:true}).fill('Проездной');await row('Проездной').locator('.upcoming-payment').click();
     await row('Проездной').getByRole('button',{name:'Записать оплату',exact:true}).click();await page.locator('#amount').waitFor();assert.equal(writes,3);assert.equal(await page.locator('#amount').inputValue(),'350');
     await page.getByRole('button',{name:/Записать.*350/}).click();await page.locator('[data-page=payments]').waitFor();assert.equal(data.accounts[0].balance,1450);assert.equal(data.transactions.length,2);
     assert.equal(data.transactions.filter(t=>t.recurringId==='travel').length,1);steps.push({action:'confirm-payment',balance:data.accounts[0].balance,transactions:data.transactions.length});
-    await page.locator('.mini-nav').getByRole('button',{name:'История',exact:true}).click();await page.getByLabel('Поиск операций',{exact:true}).fill('Проездной');await page.getByText('Проездной',{exact:true}).waitFor();
-    await page.getByRole('button',{name:'Открыть планы',exact:true}).click();
+    const nav=page.getByRole('navigation',{name:'Основная навигация',exact:true});
+    await nav.getByRole('button',{name:'Операции',exact:true}).click();await page.getByLabel('Поиск операций',{exact:true}).fill('Проездной');await page.getByText('Проездной',{exact:true}).waitFor();
+    await nav.getByRole('button',{name:'Открыть календарь',exact:true}).click();
     const filters=page.getByRole('group',{name:'Срок платежей',exact:true});await filters.getByRole('button',{name:/7 дней/}).click();
     assert.equal(await page.getByText('Уточняемый платёж',{exact:true}).count(),0);
     await filters.getByRole('button',{name:/Все/}).click();await page.getByRole('searchbox',{name:'Найти платёж',exact:true}).fill('никакого совпадения');

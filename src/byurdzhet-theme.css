@@ -450,7 +450,7 @@
    второстепенные действия — одинаковые метки-кнопки. */
 .mini-shell.personal-ui .entry-type-tabs{background:#ffffff0d;border:0;border-radius:14px;padding:3px;gap:2px}
 .mini-shell.personal-ui .entry-type-tabs button,
-.mini-shell.personal-ui .entry-header-tools .entry-type-tabs button{border:0!important;background:none;box-shadow:none;border-radius:11px;min-height:40px;color:var(--bz-muted)}
+.mini-shell.personal-ui .entry-header-tools .entry-type-tabs button{border:0!important;background:none;box-shadow:none;border-radius:11px;min-height:44px;color:var(--bz-muted)}
 .mini-shell.personal-ui .entry-type-tabs button svg{color:var(--operation-tone)}
 .mini-shell.personal-ui .entry-type-tabs button.selected,
 .mini-shell.personal-ui .entry-header-tools .entry-type-tabs button.selected{color:var(--operation-tone);

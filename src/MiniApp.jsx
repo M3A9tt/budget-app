@@ -91,7 +91,7 @@ export default function MiniApp(){
   useEffect(()=>setHistoryLimit(100),[search,historyDate,chartFilter,historyType,includeCompanyLunch,historyAccount]);
   const data=useMemo(()=>({...state.data,accounts:orderedAccounts(state.data)}),[state.data]),today=todayMoscow(data.settings.timeZone),cats=useMemo(()=>categoryCatalog(data.customCats),[data.customCats]);
   // С 5.2 пользователи видят только новый вид; настройка в профиле влияет лишь на клавиатуру бота.
-  // Прежний вид доступен ТОЛЬКО браузерной проверке check-finance-browser через window.__BUDGET_LEGACY_TEST__,
+  // Прежний вид используется в браузерных проверках со старыми фикстурами через window.__BUDGET_LEGACY_TEST__,
   // пока её финансовые сценарии не перенесены на новый вид. После переноса удалить вместе с ветками !personal.
   const personal=!(typeof window!=='undefined'&&window.__BUDGET_LEGACY_TEST__===true&&!personalInterface(data));
   const attentionCount=useMemo(()=>attentionItems(data,today).length,[data,today]);
