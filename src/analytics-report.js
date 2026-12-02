@@ -28,3 +28,30 @@ export function reportFindings(r,data){
  return findings.slice(0,2);
 }
 export const counted=(n,one,few,many)=>`${n} ${n%100>=11&&n%100<=14?many:n%10===1?one:n%10>=2&&n%10<=4?few:many}`;
+
+// Дополнительные показатели экрана аналитики. Считаются из тех же записей и по тем же правилам,
+// что и spendingReport (личные расходы, выбранный счёт, исторический курс), и ничего не меняют.
+const daysInMonth=date=>new Date(Date.UTC(+date.slice(0,4),+date.slice(5,7),0)).getUTCDate();
+const weekdayIndex=date=>(new Date(date+'T12:00:00Z').getUTCDay()+6)%7; // 0 = понедельник
+export function reportExtras(data,r){
+ const inRange=(t,from,to)=>t.date>=from&&t.date<=to&&(!r.accountId||t.accountId===r.accountId)&&personalExpense(t);
+ const expenses=data.transactions.filter(t=>inRange(t,r.from,r.to));
+ const value=t=>rub(data,t);
+ const avgPerDay=r.days>0?roundMoney(r.total/r.days):0;
+ const weekdays=Array.from({length:7},()=>({total:0,count:0}));
+ const byDay=new Map();
+ for(const t of expenses){const w=weekdays[weekdayIndex(t.date)];w.total=roundMoney(w.total+value(t));w.count++;byDay.set(t.date,roundMoney((byDay.get(t.date)||0)+value(t)));}
+ const topWeekday=weekdays.some(w=>w.total>0)?weekdays.reduce((best,w,i)=>w.total>weekdays[best].total?i:best,0):-1;
+ const biggestDay=[...byDay].sort((a,b)=>b[1]-a[1])[0]||null;
+ const groups=new Map();
+ for(const t of expenses){const name=(t.note||'').trim();if(!name)continue;const key=name.toLocaleLowerCase('ru');const g=groups.get(key)||{name,count:0,total:0,cat:t.cat};g.count++;g.total=roundMoney(g.total+value(t));groups.set(key,g);}
+ const frequent=[...groups.values()].filter(g=>g.count>1).sort((a,b)=>b.count-a.count||b.total-a.total).slice(0,5);
+ let month=null;
+ if(r.from===r.to.slice(0,8)+'01'&&r.to===r.today){
+  const total=daysInMonth(r.to),elapsed=+r.to.slice(8,10);
+  const prevEnd=new Date(Date.UTC(+r.to.slice(0,4),+r.to.slice(5,7)-1,0)).toISOString().slice(0,10),prevStart=prevEnd.slice(0,8)+'01';
+  const previousMonth=sumMoney(data.transactions.filter(t=>inRange(t,prevStart,prevEnd)),value);
+  month={daysInMonth:total,elapsed,daysLeft:total-elapsed,projected:elapsed?roundMoney(r.total/elapsed*total):0,previousMonth};
+ }
+ return {avgPerDay,weekdays,topWeekday,biggestDay:biggestDay&&{date:biggestDay[0],total:biggestDay[1]},frequent,month};
+}

@@ -760,3 +760,14 @@ test('A failed calendar image after More opens an honest text card without relab
  const api={readState:async()=>({revision:1,data:d}),capturePicture:async()=>{if(fail)throw Error('render unavailable');return png;},telegram:async(e,method,body)=>{const message_id=body.message_id||++nextId;f.sent.push({method,body:{...body,message_id}});return {message_id};}};
  await showBotView(f.env,'111',api,'more');const old=f.last().message_id,offset=f.sent.length;fail=true;await showBotView(f.env,'111',api,'calendar');const calls=f.sent.slice(offset);assert(!calls.some(c=>c.method==='editMessageCaption'));const current=calls.find(c=>c.method==='sendMessage');assert(current);assert.match(current.body.text,/Календарь/);assert.match(current.body.text,/Снимок недоступен/);assert.notEqual(current.body.message_id,old);assert(calls.some(c=>c.method==='editMessageReplyMarkup'&&c.body.message_id===old&&c.body.reply_markup.inline_keyboard.length===0));assert.deepEqual(f.snapshot(),before);
 }));
+test('A receipt photo opens on-device recognition for pilot users and asks for text otherwise',()=>run(async f=>{
+ await f.update('',undefined,111,{photo:[{file_id:'receipt'}]});
+ assert.match(f.last().text,/Фото чеков бот не читает/);
+ f.env.RECEIPT_OCR_PILOT='on';
+ await f.update('',undefined,111,{photo:[{file_id:'receipt'}]});
+ const b=f.last().reply_markup.inline_keyboard.flat()[0];assert.equal(b.web_app.url,'https://budget.test/?receipt=1');
+ const before=JSON.stringify(f.snapshot().transactions);
+ await f.update('',undefined,111,{photo:[{file_id:'receipt'}],caption:'Кофе 180'});
+ assert.equal(JSON.stringify(f.snapshot().transactions),before,'подпись только открывает проверку записи');
+ assert.doesNotMatch(f.last().text,/Фото чеков/);
+}));
