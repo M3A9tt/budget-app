@@ -1,5 +1,6 @@
 import {accountMentions,classifyFinancialIntent,unsignedExpenseInput} from './input-intent.js';
 export {accountMentions} from './input-intent.js';
+import {bankNotice} from './bank-notice.js';
 export function entryType(text){return unsignedExpenseInput(text)!==undefined?'expense':/(?<![\p{L}\d])\+\s*\d/u.test(text)||/зарплат|аванс|доход/iu.test(text)||/(?<!\p{L})(?:зп|получил(?:а)?)(?!\p{L})/iu.test(text)?'income':'expense';}
 function without(text,spans){for(const x of [...spans].sort((a,b)=>b.start-a.start))text=text.slice(0,x.start)+' '+text.slice(x.end);return text;}
 function datePart(value,today){
@@ -21,6 +22,7 @@ function amountPart(value){
 }
 export function parseEntry(text,accounts,categories,today,defaults={}){
  if(typeof text!=='string'||text.length>2000)throw Error('Одна операция — сообщение до 2000 символов');
+ text=bankNotice(text)??text; // пересланное уведомление банка → «PYATEROCHKA 450 ₽»
  const dated=datePart(text.trim(),today),hits=accountMentions(dated.value,accounts),ids=[...new Set(hits.map(x=>x.account.id))];if(ids.length>1)throw Error('Названо несколько счетов — выберите один');
  let working=without(dated.value,hits.map(x=>{const before=dated.value.slice(0,x.start).match(/(?:^|\s)(?:с|со|на|в|из|сч[её]т:?)\s*$/iu);return {...x,start:before?x.start-before[0].length:x.start};}));
  const parsed=amountPart(working),memo=parsed.note.toLocaleLowerCase('ru');

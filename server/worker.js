@@ -288,6 +288,15 @@ async function handleTelegram(update,env,{preferWidget=true}={}) {
     }
     if(text==='/web'){const code=await issueWebCode(env,userId);await send('Одноразовый код входа в веб-версию (5 минут):\n'+code+'\nОткройте адрес приложения в браузере и вставьте код. Не передавайте его другим.');return;}
     if(['/today','/week','/month'].includes(text)){await showSummary({'/today':'day','/week':'week','/month':'month'}[text]);return;}
+    if(update.message.photo){
+      // Фото с подписью — та же быстрая запись (подпись может быть и уведомлением банка).
+      const caption=(update.message.caption||'').trim();
+      if(caption){await openQuickEntry(env,userId,botApi,caption);return;}
+      // Чек распознаётся в миниаппе на устройстве: фото не уходит на сервер и в облачный OCR.
+      const appUrl=env.MINI_APP_URL&&pilotFeatures(env,userId).receipt?(()=>{const u=new URL(env.MINI_APP_URL);u.searchParams.set('receipt','1');return u.href;})():'';
+      if(appUrl){await telegram(env,'sendMessage',{chat_id:userId,text:'Чек распознаётся в приложении, прямо на телефоне. Открой запись и выбери этот снимок — сумма, дата и магазин заполнятся сами, сохранишь после проверки.',reply_markup:{inline_keyboard:[[{text:'🧾 Распознать чек',web_app:{url:appUrl}}]]}});return;}
+      await send('Фото чеков бот не читает. Подпиши снимок или напиши текстом: «Продукты 1260» — запишу после проверки.');return;
+    }
     if(update.message.document){await showBotView(env,userId,botApi,'backup');await send('Для выписки выбери «Ещё → Импорт», для полного бэкапа — «Восстановить из файла», затем отправь файл.');return;}
     await openQuickEntry(env,userId,botApi,text);
     await pauseLegacyLunchInput(env,userId);

@@ -1,0 +1,611 @@
+/*
+  Бюрджет — дизайн-система (тема поверх personal-ui)
+  Подключение: src/main.jsx, сразу после `import MiniApp from './MiniApp.jsx';`
+    import './byurdzhet-theme.css';
+  Область: только .mini-shell.personal-ui. v1 и ?classic=1 не затрагиваются.
+  Откат: удалить строку импорта.
+
+  Смысл цветов (одинаковый во всём приложении):
+    расход — --bz-out (красный)      доход — --bz-in (зелёный)
+    перевод — --bz-move (синий)      план и будущее — --bz-plan (лавандовый)
+    обеды — --bz-gold                основной акцент — --bz-mint
+*/
+
+/* ---------- 1. Токены ---------- */
+.mini-shell.personal-ui{
+  --bz-bg:#0F1620; --bz-surface:#16212C; --bz-surface-2:#1B2A36; --bz-raised:#1D2A37;
+  --bz-line:#c6dce31c; --bz-line-2:#c6dce333;
+  --bz-text:#EDF3F5; --bz-muted:#AFBDCC; --bz-faint:#8A99A8;
+  --bz-mint:#B4D5C5; --bz-lav:#BCB1D6; --bz-out:#EFA8A8; --bz-in:#9ED9B0;
+  --bz-move:#8FB8F0; --bz-plan:#BCB1D6; --bz-gold:#E8C98A; --bz-teal:#86D4DC; --bz-rose:#F0A8B8;
+  --bz-on-accent:#0F1A16;
+  --bz-r-tile:16px; --bz-r-row:14px; --bz-r-badge:11px; --bz-r-pill:11px;
+  --bz-ease:cubic-bezier(.2,.8,.2,1);
+  /* акцент экрана: меняется по типу записи (см. раздел 7) */
+  --bz-acc:var(--bz-mint);
+
+  /* старые переменные — на новые значения */
+  --mini-bg:var(--bz-bg); --mini-panel:var(--bz-surface); --mini-raised:var(--bz-raised); --mini-surface:var(--bz-surface-2);
+  --mini-text:var(--bz-text); --mini-muted:var(--bz-muted); --mini-line:var(--bz-line);
+  --mini-accent:var(--bz-mint); --mini-negative:var(--bz-out);
+  --glass-line:var(--bz-line-2); --glass-field:#0F162099; --glass-selected:#b4d5c51f;
+  --glass-surface:linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface));
+  --glass-dialog:linear-gradient(160deg,#22313ef7,#16212Cf7);
+  --mini-nav-background:linear-gradient(145deg,#243543f0,#152131f5);
+
+  position:relative; isolation:isolate;
+  background:linear-gradient(180deg,#132130,#0F1620 45%,#101722);
+  color:var(--bz-text); font-variant-numeric:tabular-nums;
+}
+
+/* ---------- 2. Плавающий фон ---------- */
+.mini-shell.personal-ui::before,
+.mini-shell.personal-ui::after{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none}
+.mini-shell.personal-ui::before{
+  background:radial-gradient(30% 18% at 18% 10%,#83bba450,transparent 70%),
+             radial-gradient(26% 16% at 85% 42%,#8fb8f02e,transparent 70%),
+             radial-gradient(28% 16% at 25% 78%,#9ed9b026,transparent 70%);
+  animation:bz-drift-a 22s ease-in-out infinite alternate}
+.mini-shell.personal-ui::after{
+  background:radial-gradient(30% 18% at 82% 14%,#bcb1d63d,transparent 70%),
+             radial-gradient(32% 18% at 10% 48%,#bcb1d626,transparent 70%),
+             radial-gradient(30% 18% at 80% 88%,#bcb1d644,transparent 70%);
+  animation:bz-drift-b 28s ease-in-out infinite alternate}
+@keyframes bz-drift-a{50%{transform:translate(6%,4%) rotate(8deg) scale(1.08)}100%{transform:translate(-4%,7%) rotate(-6deg) scale(1.02)}}
+@keyframes bz-drift-b{0%{transform:scale(1.04)}50%{transform:translate(-7%,-3%) rotate(-10deg)}100%{transform:translate(5%,-6%) rotate(6deg) scale(1.1)}}
+@keyframes bz-sheen{0%{transform:translateX(-100%)}55%,100%{transform:translateX(100%)}}
+@keyframes bz-spin{to{transform:rotate(360deg)}}
+
+/* ---------- 3. Базовые блоки дизайн-системы (новые классы) ---------- */
+/* Плитка: задайте --c на элементе, чтобы окрасить подсветку и рамку */
+.mini-shell.personal-ui .bz-tile{
+  --c:var(--bz-mint);
+  position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;
+  min-width:0;padding:12px;border-radius:var(--bz-r-tile);color:var(--bz-text);text-align:left;
+  border:1px solid color-mix(in srgb,var(--c) 28%,transparent);
+  background:radial-gradient(120% 80% at 0% 0%,color-mix(in srgb,var(--c) 24%,transparent),transparent 65%),
+             linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface));
+  transition:border-color .25s,box-shadow .25s}
+.mini-shell.personal-ui button.bz-tile:hover{border-color:color-mix(in srgb,var(--c) 50%,transparent)}
+.mini-shell.personal-ui .bz-tile[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 16%,transparent)}
+.mini-shell.personal-ui .bz-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mini-shell.personal-ui .bz-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+
+/* Значок: квадрат с градиентом в цвете --c */
+.mini-shell.personal-ui .bz-badge{
+  --c:var(--bz-mint);width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:var(--bz-r-badge);color:var(--c);
+  background:linear-gradient(145deg,color-mix(in srgb,var(--c) 30%,transparent),color-mix(in srgb,var(--c) 7%,transparent));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 24%,transparent)}
+.mini-shell.personal-ui .bz-badge svg{width:18px;height:18px}
+
+/* Метка */
+.mini-shell.personal-ui .bz-pill{
+  --c:var(--bz-muted);display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:var(--bz-r-pill);
+  font-size:11.5px;font-weight:500;white-space:nowrap;color:var(--c);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--c) 22%,transparent),color-mix(in srgb,var(--c) 8%,transparent));
+  border:1px solid color-mix(in srgb,var(--c) 30%,transparent)}
+.mini-shell.personal-ui .bz-pill svg{width:13px;height:13px}
+
+/* Кольцо и мини-график (разметку даёт BzVisuals.jsx) */
+.mini-shell.personal-ui .bz-ring{flex:none}
+.mini-shell.personal-ui .bz-ring text{font-weight:600;fill:var(--bz-text)}
+.mini-shell.personal-ui .bz-spark{position:absolute;left:0;right:0;bottom:0;width:100%;height:30px;z-index:-1;pointer-events:none}
+.mini-shell.personal-ui .bz-tile:has(> .bz-spark){padding-bottom:34px}
+
+/* Цветовые классы смысла */
+.mini-shell.personal-ui .bz-out{--c:var(--bz-out)}  .mini-shell.personal-ui .bz-in{--c:var(--bz-in)}
+.mini-shell.personal-ui .bz-move{--c:var(--bz-move)} .mini-shell.personal-ui .bz-plan{--c:var(--bz-plan)}
+.mini-shell.personal-ui .bz-gold{--c:var(--bz-gold)} .mini-shell.personal-ui .bz-teal{--c:var(--bz-teal)}
+
+/* ---------- 4. Существующие компоненты: карточки, кнопки, вкладки ---------- */
+.mini-shell.personal-ui .mini-card{
+  --c:var(--bz-mint);border-radius:var(--bz-r-tile);box-shadow:none;
+  border:1px solid color-mix(in srgb,var(--c) 22%,transparent);
+  background:radial-gradient(120% 70% at 0% 0%,color-mix(in srgb,var(--c) 16%,transparent),transparent 65%),
+             linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface))}
+
+.mini-shell.personal-ui .mini-primary{
+  position:relative;overflow:hidden;isolation:isolate;border:0;border-radius:12px;color:var(--bz-on-accent);font-weight:600;
+  background:linear-gradient(120deg,color-mix(in srgb,var(--bz-acc) 50%,#fff),var(--bz-acc) 45%,color-mix(in srgb,var(--bz-acc) 70%,var(--bz-lav)) 85%);
+  background-size:200% 100%;transition:background-position .5s,opacity .2s}
+.mini-shell.personal-ui .mini-primary:not(:disabled):hover{background-position:100% 0}
+.mini-shell.personal-ui .mini-primary:not(:disabled):is(:hover,:focus-visible){filter:saturate(1.15) brightness(1.06)}
+.mini-shell.personal-ui .mini-primary:disabled{background:linear-gradient(120deg,#3a4a52,#334049);color:var(--bz-faint)}
+
+.mini-shell.personal-ui .mini-secondary{
+  border-radius:12px;color:var(--bz-acc);font-weight:600;
+  border:1px solid color-mix(in srgb,var(--bz-acc) 32%,transparent);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--bz-acc) 16%,transparent),color-mix(in srgb,var(--bz-acc) 4%,transparent))}
+.mini-shell.personal-ui .mini-text-button{color:var(--bz-mint)}
+.mini-shell.personal-ui .mini-danger-button{color:var(--bz-out);border-color:color-mix(in srgb,var(--bz-out) 35%,transparent);background:none}
+
+.mini-shell.personal-ui .mini-tabs{background:#ffffff0d;border:0;border-radius:12px;padding:3px;gap:2px}
+.mini-shell.personal-ui .mini-tabs>button{border:0;border-radius:9px;color:var(--bz-muted);background:none}
+.mini-shell.personal-ui .mini-tabs>button[aria-pressed=true]{
+  --t:var(--bz-mint);color:var(--t);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--t) 34%,transparent),color-mix(in srgb,var(--t) 10%,transparent));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t) 40%,transparent)}
+
+/* Поля ввода */
+.mini-shell.personal-ui :is(input,select,textarea):not([type=checkbox]):not([type=radio]){
+  border-radius:14px;border-color:var(--bz-line-2);background:var(--glass-field);
+  transition:border-color .2s,box-shadow .2s}
+.mini-shell.personal-ui :is(input,select,textarea):focus-visible{
+  outline:none;border-color:var(--bz-acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--bz-acc) 14%,transparent)}
+
+/* Полосы прогресса */
+.mini-shell.personal-ui .mini-progress,.mini-shell.personal-ui .ins-track{background:#ffffff14;border-radius:3px;overflow:hidden}
+.mini-shell.personal-ui .mini-progress>span{background:linear-gradient(90deg,color-mix(in srgb,var(--c,var(--bz-mint)) 45%,transparent),var(--c,var(--bz-mint)));border-radius:inherit}
+.mini-shell.personal-ui .ins-track>i{border-radius:inherit;background-image:linear-gradient(90deg,#ffffff00,#ffffff38)!important}
+
+/* Фильтры-чипы */
+.mini-shell.personal-ui .ins-filter-chip>*{border-radius:var(--bz-r-pill)}
+.mini-shell.personal-ui .ins-filter-chip span{
+  color:var(--bz-mint);border:1px solid #b4d5c555;background:linear-gradient(135deg,#b4d5c533,#bcb1d61f);padding:2px 10px}
+
+/* ---------- 5. Шапка и навигация ---------- */
+.mini-shell.personal-ui .mini-header{
+  background:linear-gradient(125deg,#22333fe6,#172430e6);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid var(--bz-line-2);border-radius:20px;box-shadow:0 10px 30px -12px #000a}
+
+@media (max-width:1079px){
+.mini-shell.personal-ui .mini-nav{
+  left:12px;right:12px;bottom:calc(12px + var(--mini-safe-bottom,0px));width:auto;max-width:720px;margin-inline:auto;transform:none;border-radius:24px;
+  padding-block:6px;border:1px solid transparent;
+  background:linear-gradient(145deg,#243543f0,#152131f5) padding-box,
+             linear-gradient(120deg,#b4d5c570,#c6dce31a 40%,#bcb1d670) border-box;
+  box-shadow:0 20px 40px -18px #000000d0,inset 0 1px 0 #ffffff12;
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.mini-shell.personal-ui .mini-nav>button{color:var(--bz-faint);gap:4px}
+.mini-shell.personal-ui .mini-nav>button span{color:var(--bz-muted)}
+.mini-shell.personal-ui .mini-nav>button:not(.personal-nav-add) svg{box-sizing:content-box;padding:5px 13px;border-radius:15px;transition:background .2s,box-shadow .2s}
+.mini-shell.personal-ui .mini-nav>button[aria-current=page]{color:var(--bz-mint)}
+.mini-shell.personal-ui .mini-nav>button[aria-current=page] span{color:var(--bz-mint);font-weight:600}
+.mini-shell.personal-ui .mini-nav>button:not(.personal-nav-add)[aria-current=page] svg{
+  background:linear-gradient(135deg,#b4d5c547,#bcb1d62e);box-shadow:inset 0 0 0 1px #b4d5c555,0 6px 16px -8px var(--bz-mint)}
+/* Кнопка «Записать»: круг, приподнятый над панелью, с вращающимся ореолом */
+.mini-shell.personal-ui .mini-nav .personal-nav-add{
+  position:relative;isolation:isolate;justify-self:center;width:52px;height:52px;min-height:52px;margin-top:-22px;border-radius:50%;
+  color:var(--bz-on-accent);background:linear-gradient(145deg,#e1f2e8,var(--bz-mint) 45%,var(--bz-lav));
+  box-shadow:inset 0 1px 0 #ffffff80,0 8px 18px -6px #b4d5c5aa,0 0 0 5px #142130}
+.mini-shell.personal-ui .mini-nav .personal-nav-add svg{width:24px;height:24px;padding:0;background:none;box-shadow:none;transform:none}
+.mini-shell.personal-ui .mini-nav .personal-nav-add::before{
+  content:"";position:absolute;inset:-8px;border-radius:50%;z-index:-1;
+  background:conic-gradient(var(--bz-mint),var(--bz-lav),var(--bz-move),var(--bz-in),var(--bz-mint));
+  filter:blur(7px);opacity:.7;animation:bz-spin 7s linear infinite}
+}
+/* На широком экране (≥1080px) навигация остаётся боковой из desktop.css */
+
+/* ---------- 6. Главная ---------- */
+/* Главный показатель */
+.mini-shell.personal-ui .personal-budget{
+  position:relative;overflow:hidden;isolation:isolate;padding:18px;border-radius:var(--bz-r-tile);
+  border:1px solid #bbd6d455;
+  background:linear-gradient(135deg,#2b4a4c,#1b2d40 50%,#2a2747);background-size:220% 220%;
+  animation:bz-hero 16s ease-in-out infinite alternate}
+.mini-shell.personal-ui .personal-budget::before{
+  content:"";position:absolute;inset:-50%;z-index:-1;pointer-events:none;
+  background:radial-gradient(circle at 32% 32%,#83bba450,transparent 40%),radial-gradient(circle at 72% 68%,#bcb1d648,transparent 40%);
+  animation:bz-spin 24s linear infinite}
+@keyframes bz-hero{to{background-position:100% 100%}}
+.mini-shell.personal-ui .personal-budget-amount{
+  background:linear-gradient(100deg,#fff 0%,#dcf1e6 45%,#d2caee 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mini-shell.personal-ui .personal-budget-amount.ins-danger{background-image:linear-gradient(100deg,#ffd9d9,var(--bz-out))}
+.mini-shell.personal-ui .personal-daily strong{color:var(--bz-in)}
+
+/* Счета: плитки в цвете счёта (--account-color уже задаётся в Insights.jsx) */
+.mini-shell.personal-home .ins-account-strip{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.mini-shell.personal-ui .ins-account-strip small{overflow-wrap:normal;word-break:normal}
+.mini-shell.personal-ui .ins-account-strip>button,
+.mini-shell.personal-ui .ins-account-strip>button:nth-child(2n){
+  --c:var(--account-color,var(--bz-move));border-radius:var(--bz-r-tile);box-shadow:none;
+  border:1px solid color-mix(in srgb,var(--c) 28%,transparent);
+  background:radial-gradient(120% 80% at 0% 0%,color-mix(in srgb,var(--c) 24%,transparent),transparent 65%),
+             linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface))}
+.mini-shell.personal-ui .ins-account-initial{
+  display:grid;place-items:center;width:30px;height:30px;border-radius:10px;color:var(--c);
+  background:linear-gradient(145deg,color-mix(in srgb,var(--c) 30%,transparent),color-mix(in srgb,var(--c) 7%,transparent))}
+
+/* Лимиты категорий */
+.mini-shell.personal-ui .ins-limit{
+  border-radius:var(--bz-r-row);padding:10px 12px;border:1px solid var(--bz-line);
+  background:linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface))}
+
+/* Ближайшее событие */
+.mini-shell.personal-ui .personal-next-event{
+  --c:var(--bz-plan);border-radius:var(--bz-r-tile);
+  border:1px solid color-mix(in srgb,var(--c) 28%,transparent);
+  background:radial-gradient(120% 80% at 0% 0%,color-mix(in srgb,var(--c) 22%,transparent),transparent 65%),
+             linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface))}
+.mini-shell.personal-ui .personal-next-date{color:var(--bz-plan);font-weight:600}
+
+/* ---------- 7. Операции: строки-плитки ---------- */
+/* .mini-rows.mini-rows: правило в personal-ui.css идёт через :is() с аргументом .more-menu section>div и весит 0,3,2 */
+.mini-shell.personal-ui .mini-rows.mini-rows{display:flex;flex-direction:column;gap:6px;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0}
+.mini-shell.personal-ui .mini-day-label{border-bottom:0;padding-bottom:0}
+.mini-shell.personal-ui .mini-tx{
+  --c:var(--bz-muted);padding:10px 14px 10px 10px;min-height:60px;border-radius:var(--bz-r-row);
+  border:1px solid color-mix(in srgb,var(--c) 18%,transparent);
+  background:radial-gradient(90% 140% at 0% 50%,color-mix(in srgb,var(--c) 16%,transparent),transparent 60%),
+             linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface));
+  transition:border-color .2s}
+.mini-shell.personal-ui .mini-tx:hover{border-color:color-mix(in srgb,var(--c) 40%,transparent)}
+.mini-shell.personal-ui .mini-tx-icon{
+  width:34px;height:34px;border-radius:var(--bz-r-badge);border:0!important;
+  color:var(--category-color,var(--c))!important;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--category-color,var(--c)) 30%,transparent),color-mix(in srgb,var(--category-color,var(--c)) 7%,transparent))!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--category-color,var(--c)) 24%,transparent)}
+.mini-shell.personal-ui .mini-tx-sum{font-weight:600}
+.mini-shell.personal-ui .mini-tx-sum.mini-income{color:var(--bz-in)}
+.mini-shell.personal-ui .mini-tx:has(.mini-income){--c:var(--bz-in)}
+.mini-shell.personal-ui .mini-tx:has(.mini-income) .mini-tx-icon{--category-color:var(--bz-in)}
+.mini-shell.personal-ui .mini-tx.mini-transfer{--c:var(--bz-move)}
+.mini-shell.personal-ui .mini-tx.mini-transfer .mini-tx-icon{--category-color:var(--bz-move)}
+.mini-shell.personal-ui .mini-tx.mini-transfer .mini-tx-sum{color:var(--bz-move)}
+
+.mini-shell.personal-ui .mini-day-label{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 6px;color:var(--bz-muted)}
+
+/* ---------- 8. Новая запись: цвет по типу ---------- */
+/* Тон типа уже задан в вашем коде как --operation-tone (entry-v5/personal-ui); тема его только усиливает */
+.mini-shell.personal-ui .entry-type-tabs button.selected,
+.mini-shell.personal-ui .entry-header-tools .entry-type-tabs button.selected{
+  color:var(--operation-tone);border-color:var(--operation-tone);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--operation-tone) 34%,transparent),color-mix(in srgb,var(--operation-tone) 10%,transparent));
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--operation-tone) 14%,transparent)}
+.mini-shell.personal-entry:has([data-operation-type=expense][aria-pressed=true]){--bz-acc:var(--bz-out)}
+.mini-shell.personal-entry:has([data-operation-type=income][aria-pressed=true]){--bz-acc:var(--bz-in)}
+.mini-shell.personal-entry:has([data-operation-type=transfer][aria-pressed=true]){--bz-acc:var(--bz-move)}
+.mini-shell.personal-entry:has([data-operation-type=lunch][aria-pressed=true]){--bz-acc:var(--bz-gold)}
+
+.mini-shell.personal-ui .entry-money{
+  border-radius:var(--bz-r-tile);border:1px solid color-mix(in srgb,var(--bz-acc) 28%,transparent);
+  background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--bz-acc) 20%,transparent),transparent 65%),
+             linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface));transition:border-color .4s}
+.mini-shell.personal-ui .entry-amount>div{position:relative;padding-bottom:10px}
+.mini-shell.personal-ui .entry-amount input{
+  border:0!important;background:none!important;box-shadow:none!important;
+  font-size:44px;font-weight:600;letter-spacing:-.03em;color:color-mix(in srgb,var(--bz-acc) 30%,var(--bz-text));caret-color:var(--bz-acc)}
+.mini-shell.personal-ui .entry-amount>div::after{
+  content:"";position:absolute;left:2.75rem;right:2.75rem;bottom:0;height:2px;border-radius:1px;
+  background:linear-gradient(90deg,var(--bz-acc),color-mix(in srgb,var(--bz-acc) 40%,#fff),var(--bz-acc));
+  transform:scaleX(.25);transform-origin:center;transition:transform .4s var(--bz-ease)}
+.mini-shell.personal-ui .entry-amount>div:focus-within::after{transform:scaleX(1)}
+.mini-shell.personal-ui .entry-picker-trigger{border-radius:var(--bz-r-row)}
+.mini-shell.personal-ui .entry-allocation-row{border-radius:var(--bz-r-row);border:1px solid var(--bz-line);background:linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface))}
+
+/* ---------- 9. Разделы: свой цвет ---------- */
+.mini-shell.personal-ui :is(.lunch-metrics,.lunch-guide){--c:var(--bz-gold)}
+.mini-shell.personal-ui .lunch-metrics>div{
+  border-radius:var(--bz-r-row);padding:10px 12px;border:1px solid color-mix(in srgb,var(--bz-gold) 22%,transparent);
+  background:radial-gradient(120% 80% at 0% 0%,color-mix(in srgb,var(--bz-gold) 18%,transparent),transparent 65%),linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface))}
+.mini-shell.personal-ui .goal-panel,.mini-shell.personal-ui .savings-tile{--c:var(--bz-lav)}
+.mini-shell.personal-ui .savings-tile.deposit-tile{--c:var(--bz-teal)}
+.mini-shell.personal-ui .installment-card{--c:var(--bz-rose)}
+.mini-shell.personal-ui .debt-linked-card{--c:var(--bz-out)}
+.mini-shell.personal-ui :is(.payment-card,.payment-event,.upcoming-payment){--c:var(--bz-plan)}
+.mini-shell.personal-ui .savings-tile{
+  border-radius:var(--bz-r-tile);border:1px solid color-mix(in srgb,var(--c) 28%,transparent);
+  background:radial-gradient(120% 80% at 0% 0%,color-mix(in srgb,var(--c) 24%,transparent),transparent 65%),linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface))}
+
+/* ---------- 10. Доступность и движение ---------- */
+.mini-shell.personal-ui :focus-visible{outline:2px solid var(--bz-mint);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){
+  .mini-shell.personal-ui::before,.mini-shell.personal-ui::after,
+  .mini-shell.personal-ui .personal-budget,.mini-shell.personal-ui .personal-budget::before,
+  .mini-shell.personal-ui .mini-primary::after,.mini-shell.personal-ui .personal-nav-add::before{animation:none}
+}
+/* Старые WebView без color-mix: тема мягко деградирует до плоских поверхностей */
+@supports not (color:color-mix(in srgb,red 50%,blue)){
+  .mini-shell.personal-ui :is(.bz-tile,.mini-card,.mini-tx,.ins-account-strip>button,.savings-tile,.personal-next-event){background:var(--bz-surface);border-color:var(--bz-line-2)}
+}
+
+/* ---------- 11. Запись: частые поля ближе к сумме ----------
+   Порядок только визуальный (CSS order), разметка и порядок табуляции
+   в EntryComposer.jsx не меняются. */
+.mini-shell.personal-ui .entry-fields>.entry-account-field{order:1}
+.mini-shell.personal-ui .entry-fields>.entry-money{order:2}
+.mini-shell.personal-ui .entry-fields>.entry-check{order:2}
+.mini-shell.personal-ui .entry-fields>.entry-context-fields{order:3}
+.mini-shell.personal-ui .entry-fields>.entry-allocation-toggle{order:4}
+.mini-shell.personal-ui .entry-fields>.entry-meta{order:5}
+.mini-shell.personal-ui .entry-fields>.entry-timing{order:6}
+.mini-shell.personal-ui .entry-fields>.receipt-review{order:7}
+.mini-shell.personal-ui .entry-fields>.entry-repeat{order:8}
+.mini-shell.personal-ui .entry-fields>.entry-convert{order:9}
+.mini-shell.personal-ui .entry-fields>.entry-detail-toggle{order:10}
+.mini-shell.personal-ui .entry-fields>.entry-submit{order:11}
+.mini-shell.personal-ui .entry-context-fields>.entry-picker-trigger{order:-1}
+.mini-shell.personal-ui .entry-money-fee-toggle{justify-self:center;font-size:13px;min-height:32px}
+/* Подписи на вкладках типа */
+.mini-shell.personal-ui .entry-type-tabs button span{font-size:13px;font-weight:500}
+
+/* ---------- 12. Операции: поиск и дата в одной строке ---------- */
+.mini-shell.personal-ui .history-find{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.mini-shell.personal-ui .history-find .mini-search{margin:0;min-width:0}
+.mini-shell.personal-ui .history-find .mini-date-filter{display:flex;align-items:center;gap:6px;margin:0}
+.mini-shell.personal-ui .history-find .mini-date-filter input[type=date]{flex:none;width:140px;min-width:140px;padding-inline:10px}
+.mini-shell.personal-ui .history-find .history-all-dates{min-height:40px;padding-inline:10px;white-space:nowrap}
+@media (max-width:359px){.mini-shell.personal-ui .history-find{grid-template-columns:1fr}}
+
+/* ---------- 13. Главная: заголовок раздела только для чтения с экрана ----------
+   Раздел уже подсвечен в навигации; строка с линиями занимала место над главным числом. */
+.mini-shell.personal-home .ins-page-head:has(.home-title){display:flex;justify-content:flex-end;margin:-6px 0 -10px;min-height:0}
+.mini-shell.personal-home .ins-page-head .home-heading-actions .mini-text-button{min-height:36px}
+.mini-shell.personal-home .home-title{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---------- 14. Движение: жидкое стекло и градиенты ----------
+   Правило: анимация отвечает на действие или показывает изменение данных.
+   Всё на transform/opacity/background-position — без перерасчёта раскладки.
+   При «уменьшить движение» отключается целиком (раздел 15). */
+.mini-shell.personal-ui{--bz-spring:cubic-bezier(.34,1.56,.64,1);--bz-glass-hi:linear-gradient(115deg,transparent 30%,#ffffff2e 45%,#ffffff0a 55%,transparent 70%)}
+
+/* 14.1 Стеклянные поверхности: живой блик по верхней кромке */
+.mini-shell.personal-ui :is(.mini-header,.mini-nav,.entry-picker[open]){isolation:isolate}
+.mini-shell.personal-ui :is(.mini-header,.mini-nav)::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  background:linear-gradient(100deg,transparent 0%,#ffffff14 20%,transparent 40%) 0 0/250% 100%;
+  -webkit-mask:linear-gradient(#000,transparent 55%);mask:linear-gradient(#000,transparent 55%);
+  animation:bz-glass-edge 9s ease-in-out infinite}
+@keyframes bz-glass-edge{0%,100%{background-position:120% 0}50%{background-position:-20% 0}}
+
+/* 14.2 Наведение и нажатие: подсветка цветом предмета разгорается ярче (без блика) */
+.mini-shell.personal-ui :is(.mini-tx,.ins-account-strip>button,.bz-tile,button.mini-card,.personal-next-event,.savings-tile,.entry-picker-trigger){
+  position:relative;isolation:isolate;overflow:hidden;transition:transform .35s var(--bz-spring),border-color .3s,box-shadow .3s}
+.mini-shell.personal-ui :is(.mini-tx,.ins-account-strip>button,.bz-tile,button.mini-card,.personal-next-event,.savings-tile,.entry-picker-trigger)::after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;opacity:0;transition:opacity .35s var(--bz-ease);
+  background:radial-gradient(130% 110% at 0% 0%,color-mix(in srgb,var(--c,var(--bz-mint)) 34%,transparent),transparent 62%),
+             radial-gradient(90% 90% at 100% 100%,color-mix(in srgb,var(--c,var(--bz-mint)) 14%,transparent),transparent 70%)}
+.mini-shell.personal-ui :is(.mini-tx,.ins-account-strip>button,.bz-tile,button.mini-card,.personal-next-event,.savings-tile,.entry-picker-trigger):is(:hover,:focus-visible)::after{opacity:1}
+.mini-shell.personal-ui :is(.mini-tx,.ins-account-strip>button,.bz-tile,button.mini-card,.personal-next-event,.savings-tile,.entry-picker-trigger):is(:hover,:focus-visible){border-color:color-mix(in srgb,var(--c,var(--bz-mint)) 55%,transparent)}
+.mini-shell.personal-ui :is(.mini-tx,.ins-account-strip>button,.bz-tile,button.mini-card,.personal-next-event,.savings-tile,.entry-picker-trigger):active{transform:scale(.975);box-shadow:0 0 0 3px color-mix(in srgb,var(--c,var(--bz-mint)) 16%,transparent)}
+.mini-shell.personal-ui :is(.mini-tx,.ins-account-strip>button,.bz-tile,button.mini-card,.personal-next-event,.savings-tile,.entry-picker-trigger):active::after{opacity:1;filter:saturate(1.3) brightness(1.15)}
+
+/* 14.3 Появление списков: строки всплывают по очереди (первые 8) */
+.mini-shell.personal-ui .mini-rows>*{animation:bz-rise .45s var(--bz-ease) both}
+.mini-shell.personal-ui .mini-rows>:nth-child(2){animation-delay:.04s}
+.mini-shell.personal-ui .mini-rows>:nth-child(3){animation-delay:.08s}
+.mini-shell.personal-ui .mini-rows>:nth-child(4){animation-delay:.12s}
+.mini-shell.personal-ui .mini-rows>:nth-child(5){animation-delay:.16s}
+.mini-shell.personal-ui .mini-rows>:nth-child(6){animation-delay:.2s}
+.mini-shell.personal-ui .mini-rows>:nth-child(7){animation-delay:.24s}
+.mini-shell.personal-ui .mini-rows>:nth-child(n+8){animation-delay:.28s}
+.mini-shell.personal-ui :is(.ins-account-strip>button,.bz-grid-2>*,.bz-grid-3>*){animation:bz-rise .5s var(--bz-ease) both}
+.mini-shell.personal-ui :is(.ins-account-strip,.bz-grid-2,.bz-grid-3)>:nth-child(2){animation-delay:.06s}
+.mini-shell.personal-ui :is(.ins-account-strip,.bz-grid-2,.bz-grid-3)>:nth-child(n+3){animation-delay:.12s}
+@keyframes bz-rise{from{opacity:0;transform:translateY(8px) scale(.985)}}
+
+/* 14.4 Активная вкладка навигации: капля стекла «наливается» */
+.mini-shell.personal-ui .mini-nav>button:not(.personal-nav-add)[aria-current=page] svg{animation:bz-drop .5s var(--bz-spring)}
+@keyframes bz-drop{0%{transform:scale(.6);filter:blur(3px);opacity:.4}60%{transform:scale(1.08)}100%{transform:none;filter:none;opacity:1}}
+
+/* 14.5 Переключатели (вкладки, тип записи, фильтры): мягкая заливка */
+.mini-shell.personal-ui .mini-tabs>button{transition:color .25s,background .35s var(--bz-ease),box-shadow .35s}
+.mini-shell.personal-ui :is(.mini-tabs>button,.entry-type-tabs button)[aria-pressed=true]{animation:bz-press .4s var(--bz-spring)}
+@keyframes bz-press{0%{transform:scale(.94)}100%{transform:none}}
+
+/* 14.6 Цвет экрана записи перетекает при смене типа */
+@property --bz-acc{syntax:'<color>';inherits:true;initial-value:#B4D5C5}
+.mini-shell.personal-ui{transition:--bz-acc .45s var(--bz-ease)}
+.mini-shell.personal-ui .entry-amount input{transition:color .45s}
+
+/* 14.7 Сумма: короткий перелив при вводе */
+.mini-shell.personal-ui .entry-amount>div:focus-within::after{animation:bz-flow 2.4s linear infinite;background-size:200% 100%}
+@keyframes bz-flow{to{background-position:200% 0}}
+
+/* 14.8 Главная кнопка: при нажатии стекло вспыхивает изнутри */
+.mini-shell.personal-ui .mini-primary:active{transform:scale(.98)}
+.mini-shell.personal-ui .mini-nav .personal-nav-add{transition:transform .35s var(--bz-spring)}
+.mini-shell.personal-ui .mini-nav .personal-nav-add:active{transform:scale(.9) rotate(90deg)}
+
+/* 14.9 Полосы прогресса и лимиты заполняются при появлении */
+.mini-shell.personal-ui :is(.mini-progress>span,.ins-track>i){transform-origin:left;animation:bz-fill .9s .15s var(--bz-ease) both}
+@keyframes bz-fill{from{transform:scaleX(0)}}
+
+/* 14.10 Кольца (BzRing) прорисовываются */
+.mini-shell.personal-ui .bz-ring .bz-ring-arc{animation:bz-ring 1s .2s var(--bz-ease) both}
+@keyframes bz-ring{from{stroke-dashoffset:var(--bz-ring-v,100)}}
+
+/* ---------- 15. Уменьшенное движение ---------- */
+@media (prefers-reduced-motion:reduce){
+  .mini-shell.personal-ui *,.mini-shell.personal-ui *::before,.mini-shell.personal-ui *::after{animation:none!important;transition-duration:.01ms!important}
+}
+
+/* ---------- 16. Выбор категории и счёта: поле-плитка вместо сплошной заливки ----------
+   EntryPicker.jsx задаёт фон в style (нужен прежнему интерфейсу) и рядом --c.
+   Перебить inline-фон можно только !important — единственное исключение кроме раздела 15. */
+.mini-shell.personal-ui .entry-fields{row-gap:10px}
+.mini-shell.personal-ui .entry-picker-trigger:not(.entry-picker-compact){
+  --c:var(--bz-mint);min-height:58px;padding:0 12px 0 10px;border-radius:var(--bz-r-row);color:var(--bz-text);
+  border:1px solid color-mix(in srgb,var(--c) 30%,transparent);
+  background:radial-gradient(100% 140% at 0% 50%,color-mix(in srgb,var(--c) 18%,transparent),transparent 62%),linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface))!important}
+.mini-shell.personal-ui .entry-picker-trigger:not(.entry-picker-compact)>span:first-child{color:var(--bz-muted);font-size:13px}
+.mini-shell.personal-ui .entry-picker-trigger .entry-picker-selected-symbol{
+  display:grid;place-items:center;width:32px;height:32px;border-radius:10px;border:0;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--c) 30%,transparent),color-mix(in srgb,var(--c) 7%,transparent));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 24%,transparent)}
+.mini-shell.personal-ui .entry-picker-trigger>svg:last-child{color:var(--bz-faint)}
+
+/* ---------- 17. Настройки ----------
+   Группа — подпись и строки-плитки без своей рамки (без коробки в коробке).
+   У каждой группы свой цвет значков; на подэкране одна кнопка «Назад» и заголовок в строку. */
+.mini-shell.personal-ui .settings-tile-grid{display:flex;flex-direction:column;gap:22px}
+.mini-shell.personal-ui .settings-group-tile{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.mini-shell.personal-ui .settings-group-tile>h2{font-size:13px;font-weight:600;color:var(--bz-muted);margin:0 2px 8px;letter-spacing:0}
+.mini-shell.personal-ui .settings-group-tile:nth-child(1){--c:var(--bz-mint)}
+.mini-shell.personal-ui .settings-group-tile:nth-child(2){--c:var(--bz-in)}
+.mini-shell.personal-ui .settings-group-tile:nth-child(3){--c:var(--bz-move)}
+.mini-shell.personal-ui .settings-group-tile:nth-child(4){--c:var(--bz-plan)}
+.mini-shell.personal-ui .settings-group-tile .mini-tx{--c:inherit}
+.mini-shell.personal-ui .settings-group-tile .mini-tx-icon[class*=settings-tone-]{color:var(--c)!important}
+.mini-shell.personal-ui .settings-group-tile .mini-tx>svg:last-child{color:var(--bz-faint)}
+.mini-shell.personal-ui .mini-page:has(.settings-detail-heading) .more-back{display:none}
+.mini-shell.personal-ui .settings-detail-heading{grid-template-columns:44px minmax(0,1fr);text-align:left;gap:4px;margin-bottom:14px}
+.mini-shell.personal-ui .settings-detail-heading .lunch-detail-title::before,
+.mini-shell.personal-ui .settings-detail-heading .lunch-detail-title::after{display:none}
+.mini-shell.personal-ui .settings-detail-heading h2{font-size:22px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-shell.personal-ui .settings-detail-heading>button{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--bz-muted);background:#ffffff0a;border:1px solid var(--bz-line)}
+
+/* ---------- 18. Запись: один язык для всех полей ----------
+   Поле — плитка 56px; выбор из двух-четырёх — сегментированный переключатель;
+   второстепенные действия — одинаковые метки-кнопки. */
+.mini-shell.personal-ui .entry-type-tabs{background:#ffffff0d;border:0;border-radius:14px;padding:3px;gap:2px}
+.mini-shell.personal-ui .entry-type-tabs button,
+.mini-shell.personal-ui .entry-header-tools .entry-type-tabs button{border:0!important;background:none;box-shadow:none;border-radius:11px;min-height:44px;color:var(--bz-muted)}
+.mini-shell.personal-ui .entry-type-tabs button svg{color:var(--operation-tone)}
+.mini-shell.personal-ui .entry-type-tabs button.selected,
+.mini-shell.personal-ui .entry-header-tools .entry-type-tabs button.selected{color:var(--operation-tone);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--operation-tone) 30%,transparent),color-mix(in srgb,var(--operation-tone) 9%,transparent));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--operation-tone) 40%,transparent)}
+.mini-shell.personal-ui .entry-account-field{border:0!important;background:none!important;box-shadow:none!important;padding:0}
+.mini-shell.personal-ui .entry-account-field .entry-picker-trigger{--c:var(--bz-move)}
+.mini-shell.personal-ui .entry-visible-date,
+.mini-shell.personal-ui .entry-meta{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:0 12px;margin:0;
+  border-radius:var(--bz-r-row);border:1px solid var(--bz-line-2);border-bottom:1px solid var(--bz-line-2)!important;
+  background:linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface));transition:border-color .2s,box-shadow .2s}
+.mini-shell.personal-ui :is(.entry-visible-date,.entry-meta):focus-within{border-color:var(--bz-acc)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--bz-acc) 14%,transparent)}
+.mini-shell.personal-ui :is(.entry-visible-date,.entry-meta) :is(input,textarea){border:0!important;background:none!important;box-shadow:none!important;min-height:0;padding:0}
+.mini-shell.personal-ui .entry-visible-date{color:var(--bz-muted);font-size:13px}
+.mini-shell.personal-ui .entry-visible-date input{color:var(--bz-text);font-size:15px;text-align:right}
+.mini-shell.personal-ui .entry-meta input{flex:1;min-width:0}
+.mini-shell.personal-ui .entry-meta svg{color:var(--bz-faint)}
+.mini-shell.personal-ui .entry-timing{background:#ffffff0d;border-radius:14px;padding:3px;gap:2px}
+.mini-shell.personal-ui .entry-timing button{border:0;border-radius:11px;background:none;color:var(--bz-muted);min-height:40px}
+.mini-shell.personal-ui .entry-timing button:is([aria-pressed=true],.selected){color:var(--bz-acc);background:linear-gradient(135deg,color-mix(in srgb,var(--bz-acc) 26%,transparent),color-mix(in srgb,var(--bz-acc) 8%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bz-acc) 35%,transparent)}
+.mini-shell.personal-ui .entry-fields>:is(.entry-allocation-toggle,.entry-convert),
+.mini-shell.personal-ui .receipt-review>button,
+.mini-shell.personal-ui .entry-repeat>summary,
+.mini-shell.personal-ui .entry-detail-toggle{
+  justify-self:start;display:inline-flex;align-items:center;gap:6px;width:auto;min-height:36px;padding:0 12px;margin:0;
+  border-radius:18px;border:1px solid var(--bz-line-2)!important;background:#ffffff08;color:var(--bz-mint);font-size:13.5px;font-weight:500;text-align:left;list-style:none}
+.mini-shell.personal-ui .entry-repeat>summary::-webkit-details-marker{display:none}
+.mini-shell.personal-ui .entry-repeat>summary::marker{content:""}
+.mini-shell.personal-ui .entry-detail-toggle{justify-content:space-between}
+.mini-shell.personal-ui .entry-fields>.entry-detail-toggle{justify-self:stretch;width:100%;border-radius:var(--bz-r-row);min-height:48px;color:var(--bz-muted)}
+.mini-shell.personal-ui .entry-repeat{border:0;padding:0}
+.mini-shell.personal-ui .entry-account-field .entry-picker-trigger.entry-picker-trigger{border:1px solid color-mix(in srgb,var(--c) 30%,transparent)}
+.mini-shell.personal-ui .entry-header-tools .entry-type-tabs{background:#ffffff0d}
+
+/* ---------- 19. Аналитика: кнопки помощника в ряд с отступами ---------- */
+.mini-shell.personal-ui .finance-pilot .pilot-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.mini-shell.personal-ui .finance-pilot .pilot-actions>button{width:100%;min-height:44px;margin:0}
+
+/* ---------- 20. «＋» занимает свою колонку: широкая капля вместо маленького круга ---------- */
+@media (max-width:1079px){
+.mini-shell.personal-ui .mini-nav .personal-nav-add{width:100%;max-width:78px;height:54px;min-height:54px;margin-top:-20px;border-radius:20px}
+.mini-shell.personal-ui .mini-nav .personal-nav-add::before{inset:-6px;border-radius:24px}
+.mini-shell.personal-ui .mini-nav .personal-nav-add svg{width:26px;height:26px}
+.mini-shell.personal-ui .mini-nav .personal-nav-add:active{transform:scale(.92)}
+}
+@media (max-width:1079px){.mini-shell.personal-ui .mini-nav>button:not(.personal-nav-add) span{font-size:11px;white-space:nowrap;letter-spacing:-.01em}}
+
+/* ---------- 21. Аналитика: пульс периода, дни недели, частые покупки ---------- */
+.mini-shell.personal-ui .an-pulse{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+.mini-shell.personal-ui .an-kpi{
+  --c:var(--bz-mint);position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;padding:12px;border-radius:var(--bz-r-tile);text-align:left;color:var(--bz-text);
+  border:1px solid color-mix(in srgb,var(--c) 28%,transparent);
+  background:radial-gradient(120% 80% at 0% 0%,color-mix(in srgb,var(--c) 22%,transparent),transparent 65%),linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface));
+  animation:bz-rise .5s var(--bz-ease) both}
+.mini-shell.personal-ui .an-kpi:nth-child(2){--c:var(--bz-plan);animation-delay:.06s}
+.mini-shell.personal-ui .an-kpi:nth-child(3){--c:var(--bz-out);animation-delay:.12s}
+.mini-shell.personal-ui .an-kpi.an-over{--c:var(--bz-out)}
+.mini-shell.personal-ui .an-kpi>span{font-size:12px;color:var(--bz-muted)}
+.mini-shell.personal-ui .an-kpi>strong{font-size:17px;font-weight:600;white-space:nowrap;letter-spacing:-.01em}
+.mini-shell.personal-ui .an-kpi>small{font-size:11.5px;color:var(--bz-faint)}
+.mini-shell.personal-ui .an-meter{position:relative;display:block;width:100%;height:4px;margin-top:8px;border-radius:2px;background:#ffffff14}
+.mini-shell.personal-ui .an-meter::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--v);border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 45%,transparent),var(--c));transform-origin:left;animation:bz-fill .9s .2s var(--bz-ease) both}
+.mini-shell.personal-ui .an-meter::after{content:"";position:absolute;top:-3px;left:var(--p);width:2px;height:10px;margin-left:-1px;border-radius:1px;background:var(--bz-text);opacity:.7}
+.mini-shell.personal-ui .an-week-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;padding:12px 10px 10px;border-radius:var(--bz-r-tile);border:1px solid var(--bz-line);background:linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface))}
+.mini-shell.personal-ui .an-wd{--c:var(--bz-in);display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.mini-shell.personal-ui .an-wd.an-weekend{--c:var(--bz-plan)}
+.mini-shell.personal-ui .an-wd.an-top{--c:var(--bz-out)}
+.mini-shell.personal-ui .an-wd-bar{display:flex;align-items:flex-end;width:100%;max-width:28px;height:84px;border-radius:8px;background:#ffffff0a}
+.mini-shell.personal-ui .an-wd-bar>i{display:block;width:100%;border-radius:8px;background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c) 35%,transparent));transform-origin:bottom;animation:bz-grow-y .7s var(--bz-ease) both}
+.mini-shell.personal-ui .an-wd:nth-child(2) i{animation-delay:.04s}.mini-shell.personal-ui .an-wd:nth-child(3) i{animation-delay:.08s}.mini-shell.personal-ui .an-wd:nth-child(4) i{animation-delay:.12s}
+.mini-shell.personal-ui .an-wd:nth-child(5) i{animation-delay:.16s}.mini-shell.personal-ui .an-wd:nth-child(6) i{animation-delay:.2s}.mini-shell.personal-ui .an-wd:nth-child(7) i{animation-delay:.24s}
+@keyframes bz-grow-y{from{transform:scaleY(0)}}
+.mini-shell.personal-ui .an-wd>b{font-size:12px;font-weight:600;color:var(--bz-muted)}
+.mini-shell.personal-ui .an-wd.an-top>b{color:var(--bz-out)}
+.mini-shell.personal-ui .an-wd>small{font-size:10px;color:var(--bz-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.mini-shell.personal-ui .an-freq{display:flex;flex-direction:column;gap:6px}
+.mini-shell.personal-ui .an-freq-row{--c:var(--bz-muted);display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:56px;padding:8px 14px 8px 10px;border-radius:var(--bz-r-row);
+  border:1px solid color-mix(in srgb,var(--c) 18%,transparent);background:radial-gradient(90% 140% at 0% 50%,color-mix(in srgb,var(--c) 16%,transparent),transparent 60%),linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface));animation:bz-rise .45s var(--bz-ease) both}
+.mini-shell.personal-ui .an-freq-icon{width:34px;height:34px;border-radius:var(--bz-r-badge);display:grid;place-items:center;color:var(--c);background:linear-gradient(145deg,color-mix(in srgb,var(--c) 30%,transparent),color-mix(in srgb,var(--c) 7%,transparent))}
+.mini-shell.personal-ui .an-freq-name{display:flex;flex-direction:column;min-width:0}
+.mini-shell.personal-ui .an-freq-name b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-shell.personal-ui .an-freq-name small{font-size:12.5px;color:var(--bz-muted)}
+.mini-shell.personal-ui .an-freq-row>strong{font-weight:600;white-space:nowrap}
+/* Существующие блоки отчёта в той же системе */
+.mini-shell.personal-ui .report-finding,.mini-shell.personal-ui .report-category,.mini-shell.personal-ui .report-purchase,.mini-shell.personal-ui .report-expense-group{
+  border-radius:var(--bz-r-row);border:1px solid var(--bz-line);background:linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface))}
+.mini-shell.personal-ui .report-category-track{background:#ffffff14;border-radius:2px}
+.mini-shell.personal-ui .report-category-track>i{border-radius:inherit}
+.mini-shell.personal-ui .report-category-list.report-category-list{display:flex;flex-direction:column;gap:6px;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.mini-shell.personal-ui .report-category{padding:10px 12px}
+
+/* ---------- 22. Главная: «Отложено» — отдельная плитка, без внешней карточки вокруг показателя ----------
+   .home-budget в home-v5.css рисует рамку вокруг уже оформленного .personal-budget. */
+.mini-shell.personal-home .home-budget.home-budget{display:flex;flex-direction:column;gap:8px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:visible}
+.mini-shell.personal-home .personal-reserve.personal-reserve{
+  --c:var(--bz-plan);display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:0 14px 0 10px;border-radius:var(--bz-r-tile);color:var(--bz-muted);font-size:14px;text-align:left;
+  border:1px solid color-mix(in srgb,var(--c) 30%,transparent);
+  background:radial-gradient(120% 140% at 0% 50%,color-mix(in srgb,var(--c) 22%,transparent),transparent 62%),linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface));box-shadow:none}
+.mini-shell.personal-home .personal-reserve::before{
+  content:"";flex:none;width:34px;height:34px;border-radius:var(--bz-r-badge);
+  background:linear-gradient(145deg,color-mix(in srgb,var(--c) 34%,transparent),color-mix(in srgb,var(--c) 8%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 28%,transparent);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34' fill='none' stroke='%23BCB1D6' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='12' width='16' height='13' rx='3'/%3E%3Cpath d='M13 12V10.5a4 4 0 0 1 8 0V12M17 17v3'/%3E%3C/svg%3E"),linear-gradient(145deg,color-mix(in srgb,var(--c) 34%,transparent),color-mix(in srgb,var(--c) 8%,transparent))}
+.mini-shell.personal-home .personal-reserve>span{color:var(--bz-text);font-weight:500}
+.mini-shell.personal-home .personal-reserve>b{margin-left:auto;color:var(--c);font-size:15.5px;font-weight:600}
+.mini-shell.personal-home .personal-reserve>svg{color:var(--bz-faint)}
+
+/* ---------- 23. Главная: «Сегодня можно ещё» ---------- */
+.mini-shell.personal-ui .personal-today{display:flex;align-items:center;gap:12px;margin:14px 0 4px;padding:10px 12px;border-radius:var(--bz-r-row);
+  background:linear-gradient(135deg,#9ed9b01f,#9ed9b006);border:1px solid #9ed9b033}
+.mini-shell.personal-ui .personal-today.over{background:linear-gradient(135deg,#efa8a81f,#efa8a806);border-color:#efa8a83d}
+.mini-shell.personal-ui .personal-today .bz-ring text{font-size:9.5px}
+.mini-shell.personal-ui .personal-today-text{display:flex;flex-direction:column;min-width:0;text-align:left}
+.mini-shell.personal-ui .personal-today-text>small{font-size:12px;color:var(--bz-muted)}
+.mini-shell.personal-ui .personal-today-text>strong{font-size:22px;font-weight:600;letter-spacing:-.02em;color:var(--bz-in);line-height:1.2}
+.mini-shell.personal-ui .personal-today.over .personal-today-text>strong{color:var(--bz-out)}
+
+/* ---------- 24. Подсказки «Заметил» на главной ---------- */
+.mini-shell.personal-ui .smart-signals{display:flex;flex-direction:column;gap:6px}
+.mini-shell.personal-ui .smart-signals-head{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 2px}
+.mini-shell.personal-ui .smart-signals-head h2{font-size:13px;font-weight:600;color:var(--bz-muted);margin:0}
+.mini-shell.personal-ui .smart-signal{--c:var(--bz-plan);position:relative;display:flex;align-items:stretch;border-radius:var(--bz-r-row);
+  border:1px solid color-mix(in srgb,var(--c) 26%,transparent);
+  background:radial-gradient(100% 140% at 0% 50%,color-mix(in srgb,var(--c) 18%,transparent),transparent 62%),linear-gradient(160deg,var(--bz-surface-2),var(--bz-surface));animation:bz-rise .45s var(--bz-ease) both}
+.mini-shell.personal-ui .smart-signal-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 4px 10px 10px;background:none;border:0;text-align:left;color:var(--bz-text)}
+.mini-shell.personal-ui .smart-signal .bz-badge{--c:inherit}
+.mini-shell.personal-ui .smart-signal-text{display:flex;flex-direction:column;min-width:0}
+.mini-shell.personal-ui .smart-signal-text b{font-weight:600;font-size:14.5px}
+.mini-shell.personal-ui .smart-signal-text small{font-size:12.5px;color:var(--bz-muted);line-height:1.35}
+.mini-shell.personal-ui .smart-signal-hide{flex:none;width:40px;display:grid;place-items:center;background:none;border:0;color:var(--bz-faint)}
+
+/* ---------- 25. Запись: «Хватит ли», недавние покупки; Главная: темп месяца ---------- */
+.mini-shell.personal-ui .entry-check{--c:var(--bz-in);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:8px 0 2px;padding:9px 12px;border-radius:var(--bz-r-row);
+  border:1px solid color-mix(in srgb,var(--c) 30%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--c) 16%,transparent),color-mix(in srgb,var(--c) 4%,transparent));
+  font-size:13px;color:var(--bz-muted);transition:background .45s var(--bz-ease),border-color .45s var(--bz-ease);animation:bz-rise .35s var(--bz-ease) both}
+.mini-shell.personal-ui .entry-check.tone-out{--c:var(--bz-out)}
+.mini-shell.personal-ui .entry-check.tone-gold{--c:var(--bz-gold)}
+.mini-shell.personal-ui .entry-check.tone-plan{--c:var(--bz-plan)}
+.mini-shell.personal-ui .entry-check>b{color:var(--c);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.mini-shell.personal-ui .entry-check>small{flex-basis:100%;font-size:12px;color:var(--bz-faint)}
+.mini-shell.personal-ui .entry-repeat-chips{display:flex;gap:6px;align-items:center;overflow-x:auto;margin:8px -2px 2px;padding:2px;scrollbar-width:none}
+.mini-shell.personal-ui .entry-repeat-chips::-webkit-scrollbar{display:none}
+.mini-shell.personal-ui .entry-repeat-chips>span{flex:none;display:flex;align-items:center;gap:4px;font-size:12px;color:var(--bz-faint);padding-right:2px}
+.mini-shell.personal-ui .entry-repeat-chips>button{--c:var(--bz-mint);flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:44px;padding:6px 12px;border-radius:var(--bz-r-row);
+  border:1px solid color-mix(in srgb,var(--c) 24%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--c) 14%,transparent),color-mix(in srgb,var(--c) 3%,transparent));color:var(--bz-text);
+  transition:border-color .35s var(--bz-ease),transform .35s var(--bz-spring)}
+.mini-shell.personal-ui .entry-repeat-chips>button:active{transform:scale(.96)}
+.mini-shell.personal-ui .entry-repeat-chips>button b{font-size:13px;font-weight:500;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.mini-shell.personal-ui .entry-repeat-chips>button small{font-size:11.5px;color:var(--bz-muted);font-variant-numeric:tabular-nums}
+.mini-shell.personal-ui .personal-pace{--c:var(--bz-in);display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;margin:6px 0 2px;padding:6px 12px;border:0;border-left:2px solid var(--c);border-radius:0 8px 8px 0;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--c) 12%,transparent),transparent);text-align:left;color:var(--bz-muted);font-size:12px}
+.mini-shell.personal-ui .personal-pace.more{--c:var(--bz-gold)}
+.mini-shell.personal-ui .personal-pace b{font-weight:500;font-size:13px;color:var(--c)}
+@media (prefers-reduced-motion:reduce){.mini-shell.personal-ui .entry-check{animation:none!important;transition:none!important}}
+/* Фото чека из бота: кнопка распознавания — первой и крупно */
+.mini-shell.personal-ui .entry-fields>.receipt-review:has(.receipt-start.focus){order:0}
+.mini-shell.personal-ui .receipt-start.focus{--c:var(--bz-mint);width:100%;min-height:52px;border-radius:var(--bz-r-row);font-weight:600;color:var(--bz-text);
+  border:1px solid color-mix(in srgb,var(--c) 40%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--c) 26%,transparent),color-mix(in srgb,var(--bz-plan) 14%,transparent))}

@@ -6,7 +6,7 @@ import {receiptDuplicate} from './receipt-fields.js';
 
 const empty={amount:'',date:'',currency:'',note:''};
 
-export default function ReceiptReview({data,draft,today,onApply,onReview}) {
+export default function ReceiptReview({data,draft,today,onApply,onReview,focus=false}) {
   const input=useRef(null),job=useRef(null),previewUrl=useRef(null);
   const [stage,setStage]=useState('idle'),[progress,setProgress]=useState(null);
   const [found,setFound]=useState(null),[fields,setFields]=useState(empty),[error,setError]=useState('');
@@ -15,6 +15,9 @@ export default function ReceiptReview({data,draft,today,onApply,onReview}) {
     previewUrl.current=null;
   }
   useEffect(()=>()=>{job.current?.abort();releasePreview();},[]);
+  // Пришли из бота с фото чека: выбор файла требует нажатия, поэтому только показываем кнопку крупно.
+  const start=useRef(null);
+  useEffect(()=>{if(focus){start.current?.scrollIntoView?.({block:'center'});start.current?.focus?.({preventScroll:true});}},[focus]);
 
   function reset() {
     job.current?.abort();
@@ -78,7 +81,7 @@ export default function ReceiptReview({data,draft,today,onApply,onReview}) {
   const unsupportedCurrency=found?.currency&&!Object.hasOwn(data.rates,found.currency);
   return <div className="receipt-review">
     <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={scan}/>
-    {stage==='idle'?<button type="button" className="mini-text-button" onClick={()=>input.current?.click()}>Распознать чек</button>:<>
+    {stage==='idle'?<button ref={start} type="button" className={focus?'mini-text-button receipt-start focus':'mini-text-button receipt-start'} onClick={()=>input.current?.click()}>{focus?'Выбрать фото чека':'Распознать чек'}</button>:<>
       <div className="pilot-actions">
         {stage!=='reading'&&<button type="button" className="mini-text-button" onClick={()=>input.current?.click()}>Выбрать другой снимок</button>}
         <button type="button" className="mini-text-button" onClick={reset}>Отмена</button>
